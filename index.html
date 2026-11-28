@@ -124,9 +124,14 @@ a.name{color:inherit;text-decoration:none}a.name:hover{color:var(--acc)}
 .f{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);padding:16px;margin-bottom:20px}
 .f input,.f select{background:#000;border:1px solid #333;padding:11px;width:100%}
 .row{display:flex;gap:10px}.row>*{flex:1}
-.lst{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.lst{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
 .lst img{width:52px;height:65px;object-fit:cover}
-.lst div{flex:1;font-size:14px}.lst button{border:1px solid #444;background:none;padding:7px 10px;cursor:pointer}
+.lst div{flex:1;min-width:150px;font-size:14px}.lst button{border:1px solid #444;background:none;padding:7px 10px;cursor:pointer}
+.pv{display:flex;gap:8px;flex-wrap:wrap}
+.pt{position:relative;width:78px}
+.pt img{width:78px;height:98px;object-fit:cover;display:block}
+.pt span{position:absolute;top:3px;right:3px;display:flex;gap:3px}
+.pt button{width:26px;height:26px;border:0;background:rgba(0,0,0,.8);color:#fff;cursor:pointer;font-size:15px;line-height:1;padding:0}
 .note{color:var(--mut);font-size:13px;line-height:1.5;margin:10px 0}
 </style>
 </head>
@@ -147,6 +152,9 @@ const BANNERS = [
 ];
 // ==========================
 
+const cd = p => "#" + String(p.cod||0).padStart(3,"0");
+const numera = () => { let mx = Math.max(0,...prods.map(p=>+p.cod||0)); for(let i=prods.length-1;i>=0;i--) if(!prods[i].cod) prods[i].cod = ++mx; };
+const nextCod = () => Math.max(0,...prods.map(p=>+p.cod||0)) + 1;
 const GENERIC = `https://wa.me/${WHATS}?text=${encodeURIComponent("Olá! Vim pela vitrine da Torv e gostaria de mais informações.")}`;
 const $ = s => document.querySelector(s);
 const app = $("#app");
@@ -162,6 +170,7 @@ async function load(admin){
   try { pub = await (await fetch("produtos.json?v="+Date.now())).json(); } catch(e){}
   draft = getDraft();
   prods = admin && draft ? draft : pub;
+  numera();
 }
 
 /* ---------- VITRINE ---------- */
@@ -196,14 +205,14 @@ function shop(){
     const a = s.closest(".card").querySelector(".btn"); a.href = wa(prods.find(x=>String(x.id)===a.dataset.i), b.textContent);
   }));
 }
-const wa = (p, tam) => `https://wa.me/${WHATS}?text=${encodeURIComponent(`Olá! Vim pela vitrine da Torv e quero esta peça:\n\n*${p.nome}*${p.marca?`\nMarca: ${p.marca}`:""}\nTamanho: ${tam||"(me diga os disponíveis)"}\nValor: ${money(p.preco)}\n\nAinda está disponível?`)}`;
+const wa = (p, tam) => `https://wa.me/${WHATS}?text=${encodeURIComponent(`Olá! Vim pela vitrine da Torv e quero esta peça:\n\n*${cd(p)} · ${p.nome}*${p.marca?`\nMarca: ${p.marca}`:""}\nTamanho: ${tam||"(me diga os disponíveis)"}\nValor: ${money(p.preco)}\n\nVeja a peça: ${location.href.split("#")[0]}#produto-${p.id}\n\nAinda está disponível?`)}`;
 const skel = (_,i) => `<article class="card skel"><div class="ph"><b>EM BREVE</b><span class="num">#${String(i+1).padStart(2,"0")}</span></div><div class="info"><span class="line" style="width:40%"></span><span class="line" style="width:80%"></span><span class="line" style="width:50%;height:22px"></span></div></article>`;
 const fotos = p => p.imgs && p.imgs.length ? p.imgs : [p.img];
 function card(p,i){
   const sz = (p.tam||"").split(",").map(s=>s.trim()).filter(Boolean);
   return `<article class="card" data-id="${p.id}">
     <div class="ph"><div class="slides">${fotos(p).map((u,k)=>`<img src="${u}" alt="${esc(p.nome)} — foto ${k+1}" loading="lazy">`).join("")}</div>${p.esgotado?'<span class="tag out">Esgotado</span>':""}${fotos(p).length>1?`<span class="num">1/${fotos(p).length}</span>`:""}</div>
-    <div class="info"><span class="brand">${esc(p.marca)}</span><a class="name" href="#produto-${p.id}">${esc(p.nome)}</a>
+    <div class="info"><span class="brand">${[cd(p),p.marca].filter(Boolean).map(esc).join(" · ")}</span><a class="name" href="#produto-${p.id}">${esc(p.nome)}</a>
     <span class="price">${money(p.preco)}</span>
     <div class="sizes">${sz.map(s=>`<button>${esc(s)}</button>`).join("")}</div>
     <a class="more" href="#produto-${p.id}">Ver detalhes e fotos →</a>
@@ -236,7 +245,7 @@ function detail(id){
       <div class="zc"><button id="zm" aria-label="Diminuir zoom">−</button><button id="zp" aria-label="Aumentar zoom">+</button></div></div>
     ${ph.length>1?`<div class="th">${ph.map((u,k)=>`<button class="${k?"":"on"}" data-k="${k}" aria-label="Foto ${k+1}"><img src="${u}" alt=""></button>`).join("")}</div>`:""}
     <p class="note">Toque na foto para ampliar · arraste para mover · use dois dedos ou os botões +/− para o zoom</p></div>
-  <div class="di"><span class="brand">${esc(p.marca)} · ${esc(p.cat)}</span><h1 class="dn">${esc(p.nome)}</h1><span class="price big">${money(p.preco)}</span>
+  <div class="di"><span class="brand">${[cd(p),p.marca,p.cat].filter(Boolean).map(esc).join(" · ")}</span><h1 class="dn">${esc(p.nome)}</h1><span class="price big">${money(p.preco)}</span>
     ${sz.length?`<span class="brand">Tamanho</span><div class="sizes" id="sz">${sz.map(t=>`<button class="${t===one?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
     <a class="btn ${p.esgotado?"off":""}" id="by" target="_blank" rel="noopener" href="${wa(p,one)}">${p.esgotado?"Indisponível":"Comprar no WhatsApp"}</a></div></div></main>`;
   const z = zoomer($("#zv"), $("#zi"));
@@ -275,37 +284,60 @@ function login(){
   app.innerHTML = `<div class="adm"><h2>Painel Torv</h2><div class="f"><input id="pw" type="password" placeholder="Senha"><button class="btn" id="go">Entrar</button></div></div>`;
   $("#go").onclick = () => { if ($("#pw").value===SENHA){ sessionStorage.setItem("torv_ok","1"); admin(); } else alert("Senha incorreta"); };
 }
+let fm = null;   // formulário aberto: {i: índice da peça (-1 = nova), imgs: fotos}
 function admin(){
+  if(!fm) fm = {i:-1, imgs:[]};
+  const e = fm.i>=0 ? prods[fm.i] : null;
+  const v = e || {nome:"",marca:"",preco:"",cat:CATS[0],tam:TAM[CATS[0]],cod:""};
   app.innerHTML = `<div class="adm"><h2>Painel Torv</h2>
   <div class="f">
-    <input id="n" placeholder="Nome da peça (ex.: Camiseta Oversized Preta)">
-    <div class="row"><input id="m" placeholder="Marca"><input id="pr" type="number" step="0.01" placeholder="Preço (R$)"></div>
-    <select id="c">${CATS.map(c=>`<option>${c}</option>`).join("")}</select>
-    <input id="t" placeholder="Tamanhos separados por vírgula" value="${TAM[CATS[0]]}">
-    <label class="note" for="f">Fotos (até 3: frente, costas, detalhe)</label><input id="f" type="file" accept="image/*" multiple>
-    <button class="btn acc" id="add">Adicionar à vitrine</button>
+    <b class="note" style="margin:0">${e?`Editando ${cd(e)}`:"Nova peça"}</b>
+    <input id="n" placeholder="Nome da peça (ex.: Camiseta Oversized Preta)" value="${esc(v.nome)}">
+    <div class="row"><input id="m" placeholder="Marca" value="${esc(v.marca)}"><input id="pr" type="number" step="0.01" placeholder="Preço (R$)" value="${v.preco}"></div>
+    <div class="row"><select id="c">${CATS.map(c=>`<option ${c===v.cat?"selected":""}>${c}</option>`).join("")}</select><input id="cd" type="number" min="1" placeholder="Código (automático)" value="${e?e.cod:""}"></div>
+    <input id="t" placeholder="Tamanhos separados por vírgula" value="${esc(v.tam)}">
+    <label class="note" for="f">Fotos (até 3: frente, costas, detalhe). A primeira é a capa.</label>
+    <div class="pv" id="pv"></div>
+    <input id="f" type="file" accept="image/*" multiple>
+    <button class="btn acc" id="add">${e?"Salvar alterações":"Adicionar à vitrine"}</button>
+    ${e?`<button class="btn" id="cx">Cancelar edição</button>`:""}
   </div>
   <p class="note">Suas peças ficam salvas neste navegador. Para publicar, toque em <b>Exportar produtos.json</b> e substitua o arquivo no GitHub.</p>
   <div class="row" style="margin-bottom:18px"><button class="btn" id="exp">Exportar produtos.json</button><label class="btn" style="margin:0">Importar<input id="imp" type="file" accept=".json" hidden></label></div>
-  <div id="l">${prods.map((p,i)=>`<div class="lst"><img src="${fotos(p)[0]}" alt=""><div><b>${esc(p.nome)}</b><br>${esc(p.cat)} · ${money(p.preco)}${p.esgotado?" · esgotado":""}</div><button data-s="${i}">${p.esgotado?"Voltou":"Esgotou"}</button><button data-d="${i}">Excluir</button></div>`).join("")||'<p class="empty">Nenhuma peça ainda.</p>'}</div>
+  <div id="l">${prods.map((p,i)=>`<div class="lst"><img src="${fotos(p)[0]}" alt=""><div><b>${cd(p)} · ${esc(p.nome)}</b><br>${esc(p.cat)} · ${money(p.preco)}${p.esgotado?" · esgotado":""}</div><button data-e="${i}">Editar</button><button data-s="${i}">${p.esgotado?"Voltou":"Esgotou"}</button><button data-d="${i}">Excluir</button></div>`).join("")||'<p class="empty">Nenhuma peça ainda.</p>'}</div>
   <p class="note"><a href="#" style="color:#fff" id="v">Ver vitrine</a> · <a href="#" style="color:#fff" id="rs">Descartar rascunho e carregar do site</a></p></div>`;
-  $("#c").onchange = e => $("#t").value = TAM[e.target.value];
-  $("#rs").onclick = e => { e.preventDefault(); if(confirm("Apagar o rascunho deste navegador e carregar o que está publicado no site?")){ localStorage.removeItem("torv_draft"); loadedAs=null; route(); } };
-  $("#v").onclick = e => { e.preventDefault(); location.hash=""; };
-  $("#add").onclick = async () => {
-    const fs = [...$("#f").files].slice(0,3), nome=$("#n").value.trim(), preco=parseFloat($("#pr").value);
-    if(!fs.length||!nome||isNaN(preco)) return alert("Preencha nome, preço e foto.");
-    prods.unshift({id:Date.now(),nome,marca:$("#m").value.trim(),preco,cat:$("#c").value,tam:$("#t").value,imgs:await Promise.all(fs.map(shrink))});
-    saveDraft(); admin();
+  const pvDraw = () => { $("#pv").innerHTML = fm.imgs.map((u,k)=>`<div class="pt"><img src="${u}" alt=""><span>${k?`<button data-m="${k}" aria-label="Mover para a esquerda">←</button>`:""}<button data-x="${k}" aria-label="Remover foto">×</button></span></div>`).join("") || '<span class="note">Nenhuma foto ainda</span>'; };
+  pvDraw();
+  $("#pv").onclick = ev => { const b = ev.target.closest("button"); if(!b) return;
+    if(b.dataset.x!==undefined) fm.imgs.splice(+b.dataset.x,1);
+    if(b.dataset.m!==undefined){ const k=+b.dataset.m; [fm.imgs[k-1],fm.imgs[k]]=[fm.imgs[k],fm.imgs[k-1]]; }
+    pvDraw(); };
+  $("#f").onchange = async ev => {
+    const room = 3-fm.imgs.length, fs = [...ev.target.files].slice(0,room); ev.target.value = "";
+    if(!room) return alert("Máximo de 3 fotos. Remova uma para adicionar outra.");
+    fm.imgs.push(...await Promise.all(fs.map(shrink))); pvDraw(); };
+  $("#c").onchange = ev => { if(!e) $("#t").value = TAM[ev.target.value]; };
+  $("#add").onclick = () => {
+    const nome = $("#n").value.trim(), preco = parseFloat($("#pr").value);
+    if(!nome || isNaN(preco) || !fm.imgs.length) return alert("Preencha nome, preço e pelo menos 1 foto.");
+    const cod = parseInt($("#cd").value) || (e ? e.cod : nextCod());
+    if(prods.some((p,i)=>p.cod===cod && i!==fm.i) && !confirm(`O código #${String(cod).padStart(3,"0")} já está em uso por outra peça. Usar mesmo assim?`)) return;
+    const o = {nome, marca:$("#m").value.trim(), preco, cat:$("#c").value, tam:$("#t").value, cod, imgs:fm.imgs.slice()};
+    if(e){ Object.assign(e,o); delete e.img; } else prods.unshift({id:Date.now(), ...o});
+    fm = null; saveDraft(); admin(); window.scrollTo({top:0,behavior:"instant"});
   };
-  $("#l").onclick = e => {
-    const b=e.target.closest("button"); if(!b) return;
-    if(b.dataset.d!==undefined && confirm("Excluir esta peça?")) prods.splice(b.dataset.d,1);
-    if(b.dataset.s!==undefined) prods[b.dataset.s].esgotado=!prods[b.dataset.s].esgotado;
+  if($("#cx")) $("#cx").onclick = () => { fm = null; admin(); };
+  $("#rs").onclick = ev => { ev.preventDefault(); if(confirm("Apagar o rascunho deste navegador e carregar o que está publicado no site?")){ localStorage.removeItem("torv_draft"); loadedAs=null; fm=null; route(); } };
+  $("#v").onclick = ev => { ev.preventDefault(); fm = null; location.hash = ""; };
+  $("#l").onclick = ev => {
+    const b = ev.target.closest("button"); if(!b) return;
+    if(b.dataset.e!==undefined){ const i=+b.dataset.e; fm = {i, imgs:[...fotos(prods[i])]}; admin(); window.scrollTo({top:0,behavior:"instant"}); return; }
+    if(b.dataset.d!==undefined){ if(!confirm("Excluir esta peça?")) return; prods.splice(+b.dataset.d,1); fm = null; }
+    if(b.dataset.s!==undefined) prods[+b.dataset.s].esgotado = !prods[+b.dataset.s].esgotado;
     saveDraft(); admin();
   };
   $("#exp").onclick = () => { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(prods)],{type:"application/json"})); a.download="produtos.json"; a.click(); };
-  $("#imp").onchange = async e => { try{ prods=JSON.parse(await e.target.files[0].text()); saveDraft(); admin(); }catch(x){ alert("Arquivo inválido"); } };
+  $("#imp").onchange = async ev => { try{ prods = JSON.parse(await ev.target.files[0].text()); numera(); fm=null; saveDraft(); admin(); }catch(x){ alert("Arquivo inválido"); } };
 }
 function shrink(file){
   return new Promise(res => {
